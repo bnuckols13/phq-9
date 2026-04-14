@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PHQ-9 — Patient Health Questionnaire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+    --text:       #1C1917;
+    --text-2:     #57534E;
+    --text-3:     #A8A29E;
+    --accent:     #5B6ABF;
+    --accent-bg:  #EEEEF8;
+    --cool:       #4A8B6E;
+    --cool-bg:    #EDF5F0;
+    --border:     #E7E5E4;
+    --bg:         #FAFAF7;
+    --surface:    #FFFFFF;
+    --red:        #B45309;
+    --red-bg:     #FEF3C7;
+    --amber:      #D97706;
+    --amber-bg:   #FFFBEB;
+    --green:      #059669;
+    --green-bg:   #ECFDF5;
+    --yellow:     #CA8A04;
+    --yellow-bg:  #FEFCE8;
+    --radius:     8px;
+}
+
+body {
+    font-family: 'Inter', -apple-system, system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+}
+
+body::before { content: ''; display: block; height: 3px; background: var(--accent); }
+
+/* ── Layout ── */
+.container { max-width: 620px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+/* ── Screen System ── */
+.screen { display: none; }
+.screen.active { display: block; animation: appear 0.3s ease; }
+@keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ── Welcome Card ── */
+.welcome-card {
+    text-align: center; padding: 3rem 2rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+.welcome-label {
+    font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 0.75rem;
+}
+.welcome-card h1 {
+    font-size: 1.8rem; font-weight: 700; line-height: 1.2;
+    letter-spacing: -0.02em; margin-bottom: 0.5rem;
+}
+.welcome-card .subtitle { font-size: 0.95rem; color: var(--text-2); margin-bottom: 2rem; }
+.welcome-card .conf {
+    font-size: 0.82rem; color: var(--text-3); line-height: 1.7;
+    border-top: 1px solid var(--border); padding-top: 1.5rem; margin-top: 1.5rem;
+    text-align: left;
+}
+
+.start-btn {
+    display: inline-block; padding: 0.85rem 3rem;
+    background: var(--text); color: var(--surface); border: none;
+    border-radius: var(--radius); font-family: inherit;
+    font-size: 0.95rem; font-weight: 600; cursor: pointer;
+    transition: all 0.15s;
+}
+.start-btn:hover { background: var(--text-2); }
+
+/* ── Progress ── */
+.progress-bar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(250,250,247,0.92); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border); padding: 0.75rem 1.5rem;
+}
+.progress-inner { max-width: 620px; margin: 0 auto; }
+.progress-label {
+    text-align: center; font-size: 0.75rem; font-weight: 500;
+    color: var(--text-3); letter-spacing: 0.05em;
+}
+.progress-track {
+    height: 2px; background: var(--border); border-radius: 1px;
+    margin-top: 0.4rem; max-width: 620px; margin-left: auto; margin-right: auto;
+}
+.progress-fill {
+    height: 100%; background: var(--accent); border-radius: 1px;
+    transition: width 0.4s cubic-bezier(0.22,1,0.36,1);
+}
+
+/* ── Question Screen ── */
+.question-area {
+    min-height: 50vh; display: flex; align-items: center;
+    justify-content: center; padding: 2rem 0;
+}
+.question-card { width: 100%; text-align: center; }
+.question-number {
+    font-size: 0.7rem; font-weight: 600; color: var(--text-3);
+    text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 1rem;
+}
+.question-text {
+    font-size: 1.2rem; font-weight: 400; line-height: 1.6;
+    color: var(--text); margin-bottom: 2.5rem; min-height: 3rem;
+    transition: opacity 0.15s;
+}
+.question-text.fading { opacity: 0; }
+
+.answer-row {
+    display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap;
+}
+.answer-btn {
+    min-width: 120px; padding: 0.85rem 1.25rem;
+    border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--surface); color: var(--text);
+    font-family: inherit; font-size: 0.85rem; font-weight: 500;
+    cursor: pointer; transition: all 0.15s;
+}
+.answer-btn:hover {
+    border-color: var(--accent); color: var(--accent); background: var(--accent-bg);
+}
+.answer-btn.flash {
+    border-color: var(--accent); color: var(--surface);
+    background: var(--accent);
+}
+
+.nav-row {
+    display: flex; justify-content: center; margin-top: 1.5rem; gap: 0.75rem;
+}
+.back-btn {
+    padding: 0.5rem 1rem; border: none; background: none;
+    font-family: inherit; font-size: 0.85rem; font-weight: 500;
+    color: var(--text-3); cursor: pointer; transition: color 0.15s;
+}
+.back-btn:hover { color: var(--text); }
+
+/* ── Results Screen ── */
+.results-header {
+    text-align: center; margin-bottom: 2.5rem;
+}
+.results-header h1 { font-size: 1.6rem; font-weight: 700; margin-bottom: 0.3rem; }
+.results-header .subtitle { font-size: 0.9rem; color: var(--text-2); }
+
+.result-section {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.25rem;
+}
+.result-section .section-label {
+    font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--text-3); margin-bottom: 0.75rem;
+}
+
+/* Severity badge */
+.severity-row { display: flex; align-items: center; gap: 1rem; }
+.severity-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    padding: 0.5rem 1rem; border-radius: 6px;
+    font-size: 0.9rem; font-weight: 600;
+}
+.severity-badge.green { background: var(--green-bg); color: var(--green); }
+.severity-badge.yellow { background: var(--yellow-bg); color: var(--yellow); }
+.severity-badge.amber { background: var(--amber-bg); color: var(--amber); }
+.severity-badge.red { background: var(--red-bg); color: var(--red); }
+.severity-score { font-size: 0.85rem; color: var(--text-3); }
+
+/* Safety card */
+.safety-card {
+    background: #FEF2F2; border: 1px solid #FECACA;
+    border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.25rem;
+}
+.safety-card h3 {
+    font-size: 0.95rem; font-weight: 700; color: #991B1B; margin-bottom: 0.5rem;
+}
+.safety-card p {
+    font-size: 0.85rem; color: #7F1D1D; line-height: 1.7;
+}
+.safety-card .crisis-numbers {
+    margin-top: 0.75rem; font-size: 0.85rem; color: #991B1B; font-weight: 600;
+}
+
+/* Bar charts */
+.bar-group { margin-top: 0.5rem; }
+.bar-item { margin-bottom: 0.75rem; }
+.bar-item:last-child { margin-bottom: 0; }
+.bar-label-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 0.3rem;
+}
+.bar-label { font-size: 0.85rem; font-weight: 500; color: var(--text); }
+.bar-value { font-size: 0.8rem; font-weight: 600; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+.bar-track {
+    height: 10px; background: #F0EDE8; border-radius: 5px; overflow: hidden;
+}
+.bar-fill {
+    height: 100%; border-radius: 5px; transition: width 0.8s cubic-bezier(0.22,1,0.36,1);
+    background: var(--accent);
+}
+
+/* Summary */
+.summary-text { font-size: 0.9rem; color: var(--text-2); line-height: 1.8; }
+.summary-text strong { color: var(--text); font-weight: 600; }
+.summary-text p { margin-bottom: 0.75rem; }
+.summary-text p:last-child { margin-bottom: 0; }
+
+/* Disclaimer */
+.disclaimer {
+    font-size: 0.8rem; color: var(--text-3); line-height: 1.7;
+    border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 1rem;
+    font-style: italic;
+}
+
+/* Copy button */
+.copy-row { text-align: center; margin-top: 2rem; }
+.copy-btn {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    padding: 0.75rem 1.5rem; border: 1px solid var(--border);
+    border-radius: var(--radius); background: var(--surface);
+    font-family: inherit; font-size: 0.85rem; font-weight: 500;
+    color: var(--text-2); cursor: pointer; transition: all 0.15s;
+}
+.copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+.copy-btn.copied { border-color: var(--cool); color: var(--cool); background: var(--cool-bg); }
+
+/* Retake */
+.retake-row { text-align: center; margin-top: 1rem; }
+.retake-btn {
+    padding: 0.5rem 1rem; border: none; background: none;
+    font-family: inherit; font-size: 0.85rem; font-weight: 500;
+    color: var(--text-3); cursor: pointer;
+}
+.retake-btn:hover { color: var(--text); }
+
+/* ── Footer ── */
+.footer {
+    margin-top: 3rem; padding-top: 1.5rem;
+    border-top: 1px solid var(--border); text-align: center;
+    font-size: 0.8rem; color: var(--text-3); line-height: 1.8;
+}
+.footer strong { color: var(--text-2); font-weight: 600; }
+
+/* ── Responsive ── */
+@media (max-width: 600px) {
+    .container { padding: 1.5rem 1.25rem 3rem; }
+    .welcome-card { padding: 2rem 1.25rem; }
+    .welcome-card h1 { font-size: 1.5rem; }
+    .question-text { font-size: 1.05rem; }
+    .answer-row { flex-direction: column; align-items: center; }
+    .answer-btn { width: 100%; max-width: 300px; }
+    .severity-row { flex-direction: column; align-items: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- ══════ WELCOME ══════ -->
+    <div id="welcome" class="screen active">
+        <div class="welcome-card">
+            <div class="welcome-label">PHQ-9</div>
+            <h1>Patient Health Questionnaire</h1>
+            <p class="subtitle">A brief check-in on how you've been feeling over the past two weeks.</p>
+            <button class="start-btn" onclick="show('intake')">Begin Assessment</button>
+            <div class="conf">
+                <strong>About this assessment:</strong> The PHQ-9 is a 9-item questionnaire used worldwide to measure the severity of depressive symptoms. It takes about 2 minutes. Your responses stay in your browser. Nothing is stored on a server.
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════ INTAKE ══════ -->
+    <div id="intake" class="screen">
+        <div class="welcome-card">
+            <div class="welcome-label">Before We Begin</div>
+            <h1>A Little About You</h1>
+            <p class="subtitle">This helps your counselor connect your results to your care plan.</p>
+            <div style="max-width: 400px; margin: 1.5rem auto; text-align: left;">
+                <label style="display:block; font-weight:600; margin-bottom:0.25rem; color:#1C1917;">Name <span style="color:#9A4A3A;">*</span></label>
+                <input type="text" id="client-name" placeholder="Your name" style="width:100%; padding:0.75rem; border:1px solid #E7E5E4; border-radius:8px; font-size:1rem; margin-bottom:1rem; font-family:inherit;">
+                <label style="display:block; font-weight:600; margin-bottom:0.25rem; color:#1C1917;">Email <span style="color:#A8A29E; font-weight:400;">(optional)</span></label>
+                <input type="email" id="client-email" placeholder="your@email.com" style="width:100%; padding:0.75rem; border:1px solid #E7E5E4; border-radius:8px; font-size:1rem; margin-bottom:1.5rem; font-family:inherit;">
+            </div>
+            <button class="start-btn" onclick="startAssessment()">Continue to Assessment</button>
+            <div class="conf" style="margin-top:1rem;">
+                Your name helps us personalize your results. Email is optional. If provided, we can send you a copy of your results and connect you with follow-up resources.
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════ ASSESSMENT ══════ -->
+    <div id="assessment" class="screen">
+        <div class="progress-bar">
+            <div class="progress-inner">
+                <div class="progress-label" id="progress-label">Question 1 of 9</div>
+                <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+            </div>
+        </div>
+
+        <div class="question-area">
+            <div class="question-card">
+                <div class="question-number" id="q-number"></div>
+                <div class="question-text" id="q-text"></div>
+                <div class="answer-row" id="q-answers"></div>
+                <div class="nav-row">
+                    <button class="back-btn" id="back-btn" onclick="goBack()">&larr; Back</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════ RESULTS ══════ -->
+    <div id="results" class="screen">
+        <div class="results-header">
+            <h1>Your PHQ-9 Results</h1>
+            <p class="subtitle">Assessment completed <span id="result-date"></span></p>
+        </div>
+
+        <!-- Safety card (conditional) -->
+        <div class="safety-card" id="safety-card" style="display:none;">
+            <h3>We noticed you endorsed thoughts of self-harm.</h3>
+            <p>Your response to the question about thoughts of death or self-harm means a conversation with a professional is an important next step. You do not need to face this alone.</p>
+            <div class="crisis-numbers">
+                988 Suicide &amp; Crisis Lifeline: call or text <strong>988</strong><br>
+                Crisis Text Line: text <strong>HELLO</strong> to 741741
+            </div>
+        </div>
+
+        <!-- Severity -->
+        <div class="result-section">
+            <div class="section-label">Severity</div>
+            <div class="severity-row">
+                <div class="severity-badge" id="severity-badge"></div>
+                <div class="severity-score" id="severity-score"></div>
+            </div>
+        </div>
+
+        <!-- Item Breakdown -->
+        <div class="result-section">
+            <div class="section-label">Item Breakdown</div>
+            <div class="bar-group" id="item-bars"></div>
+        </div>
+
+        <!-- What This Means -->
+        <div class="result-section">
+            <div class="section-label">What This Means</div>
+            <div class="summary-text" id="summary-text"></div>
+            <div class="disclaimer">
+                This is a screening tool, not a diagnosis. If you are concerned about your results, please speak with a qualified mental health professional.
+            </div>
+        </div>
+
+        <!-- Copy + Retake -->
+        <div class="copy-row">
+            <button class="copy-btn" id="copy-btn" onclick="copySummary()">
+                <span id="copy-icon">&#x2398;</span> Copy Clinical Summary
+            </button>
+        </div>
+        <div class="retake-row">
+            <button class="retake-btn" onclick="location.reload()">Retake Assessment</button>
+        </div>
+    </div>
+
+    <div class="footer">
+        <strong>Crisis resources</strong><br>
+        988 Suicide &amp; Crisis Lifeline: call or text <strong>988</strong><br>
+        Crisis Text Line: text <strong>HELLO</strong> to 741741
+    </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  PHQ-9 SCORING ENGINE + ASSESSMENT UI
+// ═══════════════════════════════════════════════════════════════
+
+// ── Item Bank ──────────────────────────────────────────────
+
+const ITEMS = [
+    { id: 1, text: "Little interest or pleasure in doing things", short: "Anhedonia" },
+    { id: 2, text: "Feeling down, depressed, or hopeless", short: "Depressed mood" },
+    { id: 3, text: "Trouble falling or staying asleep, or sleeping too much", short: "Sleep" },
+    { id: 4, text: "Feeling tired or having little energy", short: "Fatigue" },
+    { id: 5, text: "Poor appetite or overeating", short: "Appetite" },
+    { id: 6, text: "Feeling bad about yourself — or that you are a failure or have let yourself or your family down", short: "Self-worth" },
+    { id: 7, text: "Trouble concentrating on things, such as reading the newspaper or watching television", short: "Concentration" },
+    { id: 8, text: "Moving or speaking so slowly that other people could have noticed? Or the opposite — being so fidgety or restless that you have been moving around a lot more than usual", short: "Psychomotor" },
+    { id: 9, text: "Thoughts that you would be better off dead, or of hurting yourself in some way", short: "Self-harm thoughts" }
+];
+
+const OPTIONS = [
+    { label: "Not at all", value: 0 },
+    { label: "Several days", value: 1 },
+    { label: "More than half the days", value: 2 },
+    { label: "Nearly every day", value: 3 }
+];
+
+const STEM = "Over the last 2 weeks, how often have you been bothered by the following problems?";
+
+// ── Scoring Functions (pure, no DOM) ──────────────────────
+
+function scoreTotal(answers) {
+    const total = answers.reduce((s, v) => s + (v ?? 0), 0);
+    let severity, cssClass, interpretation;
+
+    if (total <= 4) {
+        severity = "Minimal";
+        cssClass = "green";
+        interpretation = "<p>Your responses suggest minimal depressive symptoms. Everyone has difficult days, and a low score here reflects that your overall pattern over the past two weeks has been relatively stable.</p><p>If you find that your mood shifts in the coming weeks, taking this assessment again can help you track changes over time.</p>";
+    } else if (total <= 9) {
+        severity = "Mild";
+        cssClass = "yellow";
+        interpretation = "<p>Your responses indicate mild depressive symptoms. You may be noticing some changes in your energy, sleep, or mood that feel different from your baseline. These symptoms are common during periods of stress or transition.</p><p>Consider checking in with a counselor or your primary care provider if these patterns persist for more than a few weeks, or if they begin to interfere with your daily routine.</p>";
+    } else if (total <= 14) {
+        severity = "Moderate";
+        cssClass = "amber";
+        interpretation = "<p>Your responses suggest moderate depressive symptoms. At this level, the difficulties you're experiencing are likely affecting your daily life, whether through disrupted sleep, reduced motivation, or trouble staying engaged with things you usually care about.</p><p>Speaking with a mental health professional would be a reasonable next step. Effective treatments exist, including therapy and medication, and early intervention tends to produce better outcomes.</p>";
+    } else if (total <= 19) {
+        severity = "Moderately severe";
+        cssClass = "red";
+        interpretation = "<p>Your responses indicate moderately severe depressive symptoms. You are likely experiencing significant difficulty across several areas of your life. The weight of these symptoms can make it harder to seek help, which is one of the cruelest features of depression.</p><p>Connecting with a mental health professional soon is strongly recommended. If you already have a provider, sharing these results with them can help guide your next steps in treatment.</p>";
+    } else {
+        severity = "Severe";
+        cssClass = "red";
+        interpretation = "<p>Your responses indicate severe depressive symptoms. The level of difficulty you've described over the past two weeks warrants prompt professional attention.</p><p>If you are not currently working with a mental health professional, please reach out to one as soon as possible. If you are in crisis, the 988 Suicide and Crisis Lifeline is available 24/7 by call or text.</p>";
+    }
+
+    return { total, maxScore: 27, severity, cssClass, interpretation };
+}
+
+function checkSafetyItem(answers) {
+    // Item 9 (index 8): any endorsement above 0 flags safety concern
+    return (answers[8] ?? 0) > 0;
+}
+
+function generateClinicalSummary(result, answers, clientName) {
+    const date = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    const itemLines = ITEMS.map((item, i) =>
+        '  ' + item.short + ': ' + (answers[i] ?? 0) + '/3 (' + OPTIONS[answers[i] ?? 0].label + ')'
+    );
+    const lines = [
+        'PHQ-9 Results — ' + date,
+        'Client: ' + clientName,
+        '',
+        'Total Score: ' + result.total + '/' + result.maxScore + ' — ' + result.severity,
+        '',
+        'Item Scores:',
+        ...itemLines
+    ];
+    if (checkSafetyItem(answers)) {
+        lines.push('');
+        lines.push('** Item 9 (self-harm thoughts) endorsed at level ' + answers[8] + '/3 — follow-up assessment recommended **');
+    }
+    return lines.join('\n');
+}
+
+// ── State ──────────────────────────────────────────────────
+
+let currentQ = 0;
+let answers = [];
+
+// ── UI ─────────────────────────────────────────────────────
+
+function show(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+}
+
+function startAssessment() {
+    const nameInput = document.getElementById('client-name');
+    if (!nameInput.value.trim()) {
+        nameInput.style.borderColor = '#9A4A3A';
+        nameInput.focus();
+        return;
+    }
+    window._clientName = nameInput.value.trim();
+    window._clientEmail = (document.getElementById('client-email').value || '').trim();
+    currentQ = 0;
+    answers = [];
+    show('assessment');
+    renderQuestion();
+}
+
+function updateProgress() {
+    document.getElementById('progress-label').textContent =
+        'Question ' + (currentQ + 1) + ' of ' + ITEMS.length;
+    document.getElementById('progress-fill').style.width =
+        (currentQ / ITEMS.length * 100) + '%';
+}
+
+function renderQuestion() {
+    updateProgress();
+
+    document.getElementById('q-number').textContent =
+        'Question ' + (currentQ + 1) + ' of ' + ITEMS.length;
+
+    const qText = document.getElementById('q-text');
+    qText.classList.add('fading');
+    setTimeout(() => {
+        qText.textContent = ITEMS[currentQ].text;
+        qText.classList.remove('fading');
+    }, 150);
+
+    const row = document.getElementById('q-answers');
+    row.innerHTML = '';
+
+    OPTIONS.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'answer-btn';
+        btn.textContent = opt.label;
+        btn.onclick = () => answer(opt.value);
+        row.appendChild(btn);
+    });
+
+    // Show stem on first question
+    if (currentQ === 0) {
+        document.getElementById('q-number').textContent = STEM;
+    }
+
+    document.getElementById('back-btn').style.visibility =
+        currentQ === 0 ? 'hidden' : 'visible';
+}
+
+function answer(value) {
+    answers[currentQ] = value;
+
+    // Flash
+    const btns = document.querySelectorAll('.answer-btn');
+    btns.forEach(b => {
+        if (b.textContent === OPTIONS.find(o => o.value === value)?.label) {
+            b.classList.add('flash');
+        }
+    });
+
+    setTimeout(() => {
+        currentQ++;
+        if (currentQ >= ITEMS.length) {
+            showResults();
+        } else {
+            renderQuestion();
+        }
+    }, 200);
+}
+
+function goBack() {
+    if (currentQ > 0) {
+        currentQ--;
+        answers.length = currentQ;
+        renderQuestion();
+    }
+}
+
+// ── Results ────────────────────────────────────────────────
+
+function showResults() {
+    const result = scoreTotal(answers);
+    const hasSafetyFlag = checkSafetyItem(answers);
+
+    show('results');
+    window.scrollTo(0, 0);
+
+    // Date
+    document.getElementById('result-date').textContent =
+        new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+    // Safety card
+    document.getElementById('safety-card').style.display = hasSafetyFlag ? 'block' : 'none';
+
+    // Severity
+    document.getElementById('severity-badge').className = 'severity-badge ' + result.cssClass;
+    document.getElementById('severity-badge').textContent = result.severity;
+    document.getElementById('severity-score').textContent = 'PHQ-9 Score: ' + result.total + '/27';
+
+    // Item bars
+    const barsEl = document.getElementById('item-bars');
+    barsEl.innerHTML = '';
+    ITEMS.forEach((item, i) => {
+        const val = answers[i] ?? 0;
+        barsEl.innerHTML += `
+            <div class="bar-item">
+                <div class="bar-label-row">
+                    <span class="bar-label">${item.short}</span>
+                    <span class="bar-value">${val}/3</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:0%"></div></div>
+            </div>`;
+    });
+
+    // Animate bars
+    requestAnimationFrame(() => {
+        setTimeout(() => {
+            barsEl.querySelectorAll('.bar-fill').forEach((bar, i) => {
+                bar.style.width = ((answers[i] ?? 0) / 3 * 100) + '%';
+            });
+        }, 100);
+    });
+
+    // Summary
+    document.getElementById('summary-text').innerHTML = result.interpretation;
+
+    // Store for copy
+    window._phqResult = result;
+
+    // Supabase webhook (non-blocking)
+    try {
+        const SUPABASE_WEBHOOK_URL = "https://oxabwsnqfqeyrpgjwnde.supabase.co/functions/v1/assessment-webhook";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im94YWJ3c25xZnFleXJwZ2p3bmRlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2NjgwMjEsImV4cCI6MjA5MTI0NDAyMX0.0GLYB5eMkki0J42XpSNSjmwUR2iVP4VrxWKDxuOwh_0";
+        fetch(SUPABASE_WEBHOOK_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + SUPABASE_ANON_KEY,
+            },
+            body: JSON.stringify({
+                instrument: "phq-9",
+                client_name: window._clientName || "Participant",
+                email: window._clientEmail || undefined,
+                scores: {
+                    total: result.total,
+                    severity: result.severity,
+                    item_9_endorsed: hasSafetyFlag,
+                    items: answers,
+                },
+            }),
+        }).then(() => console.log("Supabase webhook sent"))
+          .catch(err => console.warn("Supabase webhook failed (non-blocking):", err));
+    } catch (err) {
+        console.warn("Supabase webhook failed:", err);
+    }
+}
+
+function copySummary() {
+    const text = generateClinicalSummary(window._phqResult, answers, window._clientName);
+    navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('copy-btn');
+        btn.classList.add('copied');
+        btn.innerHTML = '<span>&#x2713;</span> Copied to Clipboard';
+        setTimeout(() => {
+            btn.classList.remove('copied');
+            btn.innerHTML = '<span>&#x2398;</span> Copy Clinical Summary';
+        }, 2500);
+    });
+}
+
+// Keyboard support
+document.addEventListener('keydown', (e) => {
+    if (!document.getElementById('assessment').classList.contains('active')) return;
+    const btns = document.querySelectorAll('.answer-btn');
+    if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); goBack(); }
+    const num = parseInt(e.key);
+    if (num >= 1 && num <= btns.length) btns[num - 1]?.click();
+});
+</script>
+</body>
+</html>
